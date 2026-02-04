@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eval Visualization Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <!-- Highlight.js for syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+</head>
+<body>
+    <!-- Header Controls -->
+    <header class="header">
+        <div class="header-left">
+            <h1>Eval Visualization</h1>
+            <div class="controls">
+                <select id="problem-select">
+                    <option value="fix_backend_bugs">fix_backend_bugs</option>
+                    <option value="fix_frontend_bugs">fix_frontend_bugs</option>
+                </select>
+                <input type="number" id="max-steps" value="50" min="1" max="200" title="Max Steps">
+                <button id="start-btn" class="btn btn-start">Start</button>
+                <button id="stop-btn" class="btn btn-stop" disabled>Stop</button>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-indicator" id="status-indicator">
+                <span class="dot"></span>
+                <span class="text">Disconnected</span>
+            </div>
+            <div class="progress">
+                <span id="step-display">Step: --/--</span>
+                <span id="score-display">Score: --</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- LLM Messages Panel -->
+        <section class="panel llm-panel" id="llm-panel">
+            <div class="panel-header">
+                <h2>LLM Messages</h2>
+                <div class="token-usage">
+                    <span id="input-tokens">In: 0</span>
+                    <span id="output-tokens">Out: 0</span>
+                </div>
+            </div>
+            <div class="panel-content" id="llm-messages">
+                <div class="empty-state">
+                    Start an evaluation to see LLM messages
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Resizer -->
+        <div class="resizer" id="resizer-1"></div>
+
+        <!-- Tool Calls Panel -->
+        <section class="panel tools-panel" id="tools-panel">
+            <div class="panel-header">
+                <h2>Tool Calls</h2>
+                <span id="tool-count">0 calls</span>
+            </div>
+            <div class="panel-content" id="tool-calls">
+                <div class="empty-state">
+                    Tool calls will appear here
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Resizer -->
+        <div class="resizer" id="resizer-2"></div>
+
+        <!-- File Explorer Panel -->
+        <section class="panel files-panel" id="files-panel">
+            <div class="panel-header">
+                <h2>File Explorer</h2>
+                <div class="file-controls">
+                    <button id="refresh-tree-btn" class="btn btn-small" title="Refresh">&#x21bb;</button>
+                    <button id="toggle-diff-btn" class="btn btn-small" title="Toggle Diff">Diff</button>
+                </div>
+            </div>
+            <div class="panel-content">
+                <div class="file-tree" id="file-tree">
+                    <div class="empty-state">
+                        Start evaluation to browse files
+                    </div>
+                </div>
+                <div class="file-viewer" id="file-viewer">
+                    <div class="file-viewer-header">
+                        <span id="current-file-path">No file selected</span>
+                    </div>
+                    <div class="file-content" id="file-content">
+                        <div class="empty-state">
+                            Click a file to view its contents
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Event Log (collapsible) -->
+    <footer class="footer">
+        <div class="footer-header" id="footer-toggle">
+            <span>Event Log</span>
+            <span class="toggle-icon">&#x25B2;</span>
+        </div>
+        <div class="footer-content" id="event-log">
+            <div class="log-entries" id="log-entries"></div>
+        </div>
+    </footer>
+
+    <!-- Modal for full content view -->
+    <div class="modal" id="content-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modal-title">Content</span>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre><code id="modal-code"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
