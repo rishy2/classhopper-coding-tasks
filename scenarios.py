@@ -34,18 +34,46 @@ def spec_to_statement(spec: ProblemSpec, hints_enabled: bool = False) -> str:
             hint_text += f"\n - {hint_spec.text}\n"
         statement += "\n\n" + f"<HINTS>{hint_text}</HINTS>"
 
-    # [CUSTOMIZE] Update this template for your project
+    # Detect task type from problem ID
+    is_individual_be_bug = spec.id.startswith("be-bug-")
+    is_individual_fe_bug = spec.id.startswith("fe-bug-")
+    is_frontend = "frontend" in spec.id.lower() or is_individual_fe_bug
+    is_backend = "backend" in spec.id.lower() or is_individual_be_bug
+
+    # Determine test command based on task type
+    if is_individual_be_bug:
+        # Extract bug number for individual test file
+        bug_num = spec.id.replace("be-bug-", "")
+        project_type = "FastAPI/Python backend"
+        test_cmd = f"cd backend && pytest tests/test_bug_{bug_num}.py -v"
+        focus_dir = "backend/"
+    elif is_individual_fe_bug:
+        bug_num = spec.id.replace("fe-bug-", "")
+        project_type = "Next.js/TypeScript frontend"
+        test_cmd = f"cd frontend && npm install && npx vitest run src/__tests__/test_bug_{bug_num}.test.ts"
+        focus_dir = "frontend/"
+    elif is_frontend:
+        project_type = "Next.js/TypeScript frontend"
+        test_cmd = "cd frontend && npm install && npx vitest run"
+        focus_dir = "frontend/"
+    elif is_backend:
+        project_type = "FastAPI/Python backend"
+        test_cmd = "cd backend && pytest tests/test_bug_fixes.py -v"
+        focus_dir = "backend/"
+    else:
+        project_type = "Python"
+        test_cmd = "python -m pytest"
+        focus_dir = ""
+
+    # Prompt template for the agent
     template = f"""
 You will be working on a task for {os.environ.get('FOLDER_NAME')}.
 The repository has already been cloned in the environment in /home/ubuntu/{os.environ.get('FOLDER_NAME')}.
 
-[Add any project-specific instructions here, for example:
-- How to run tests
-- Build system guidelines
-- File naming conventions
-- Code style requirements]
+This is a {project_type} project. Focus on the {focus_dir} directory.
+You can run tests with: {test_cmd}
 
-Use the tools provided to complete the following task:
+Use the bash and editor tools to complete the following task:
 
 <STATEMENT>
 """

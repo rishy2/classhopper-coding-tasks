@@ -52,7 +52,7 @@ RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | b
 # For private repos, also pass the secret (requires hud-python >= 0.5.13):
 #   hud build . --build-arg REPO_URL=https://github.com/your-org/your-repo \
 #               --secret id=CODING_GITHUB_TOKEN,env=CODING_GITHUB_TOKEN
-ARG REPO_URL
+ARG REPO_URL="https://github.com/rishy2/classhopper-eval-tasks.git"
 ARG FOLDER_NAME="project"
 
 # Expose REPO_URL as an environment variable for conditionally enabling/disabling
@@ -88,17 +88,16 @@ RUN mkdir -p /home/root/patches && \
 USER ubuntu
 
 # 1) Install language runtime/compiler
-# === FOR NODE.JS/TYPESCRIPT (example) ===
-# RUN NODE_VERSION_SPEC=$(jq -r '.engines.node // ""' /home/ubuntu/${FOLDER_NAME}/package.json) && \
-#     NODE_VERSION=$(printf "%s" "$NODE_VERSION_SPEC" | grep -oE '<= *[0-9]+' | tail -n1 | sed -E 's/^[^0-9]*//') && \
-#     if [ -z "$NODE_VERSION" ]; then NODE_VERSION=$(printf "%s" "$NODE_VERSION_SPEC" | grep -oE '[0-9]+' | tail -n1); fi && \
-#     bash -c "source ~/.nvm/nvm.sh --no-use && nvm install $NODE_VERSION && nvm use $NODE_VERSION && nvm alias default $NODE_VERSION" && \
-#     echo "source ~/.nvm/nvm.sh" >> /home/ubuntu/.bash_profile
-# SHELL ["/bin/bash", "--login", "-c"]
-#
+# === FOR NODE.JS/TYPESCRIPT ===
+# Install Node.js 20 LTS for frontend tests (vitest)
+RUN bash -c "source ~/.nvm/nvm.sh --no-use && nvm install 20 && nvm use 20 && nvm alias default 20" && \
+    echo "source ~/.nvm/nvm.sh" >> /home/ubuntu/.bash_profile
+SHELL ["/bin/bash", "--login", "-c"]
+
 # === FOR PYTHON ===
-# RUN python3 -m pip install --upgrade pip
-#
+RUN python3 -m pip install --upgrade pip --break-system-packages
+RUN pip install pytest fastapi pydantic httpx --break-system-packages
+
 # === FOR JAVA ===
 # RUN apt-get install -y openjdk-[version]-jdk maven
 #
@@ -203,7 +202,8 @@ COPY ./README.md /mcp_server/README.md
 WORKDIR /mcp_server
 
 ENV RUST_LOG=warn
-RUN uv venv && . .venv/bin/activate && uv sync --no-install-project --extra dev && uv pip install -e .
+RUN uv venv && . .venv/bin/activate && uv sync --no-install-project --extra dev && uv pip install -e . && \
+    uv pip install pytest pytest-asyncio fastapi pydantic httpx sqlalchemy aiofiles aiohttp
 ENV PYTHONPATH=/mcp_server/.venv/lib/python3.12/site-packages:/mcp_server
 ENV PATH=/mcp_server/.venv/bin:$PATH
 

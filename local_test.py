@@ -9,20 +9,20 @@ Development workflow:
 Scenarios call internal tools (_grade_solution) on the container.
 Task definitions and grading logic run inside the container (hot-reloaded).
 """
+
 import asyncio
 import os
 
 import hud
 from hud import Environment
 from hud.agents import OpenAIChatAgent
-from hud.settings import settings
 from openai import AsyncOpenAI
 
 # Import scenario registration (shares helpers with env.py and cli.py)
 from scenarios import register_scenarios
 
-# Use HUD inference gateway - see all models at https://hud.ai/models
-client = AsyncOpenAI(base_url="https://inference.hud.ai", api_key=settings.api_key)
+# Use your own OpenAI API key (set OPENAI_API_KEY env var or replace below)
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # Connect to running container
 DEV_URL = os.getenv("HUD_DEV_URL", "http://localhost:8765/mcp")
@@ -61,14 +61,14 @@ async def test_solve_task_manual():
     print("\n=== Test 2: Solve Task (Manual Agent Loop) ===")
 
     async with env:
-        task = env("solve-task", problem_id="template_basic_task")
+        task = env("solve-task", problem_id="fix_rate_limit")
 
-        async with hud.eval(task, trace=True) as ctx:
+        async with hud.eval(task, trace=True) as ctx:  # tracing is free
             messages = [{"role": "user", "content": ctx.prompt}]
 
-            for _ in range(10):
+            for _ in range(30):  # max steps
                 response = await client.chat.completions.create(
-                    model="gpt-4o",  # https://hud.ai/models
+                    model="gpt-4o",  # uses YOUR API key
                     messages=messages,
                     tools=ctx.as_openai_chat_tools(),
                 )
@@ -89,7 +89,7 @@ async def test_solve_task_agent():
     print("\n=== Test 3: Solve Task (OpenAIChatAgent) ===")
 
     async with env:
-        task = env("solve-task", problem_id="template_basic_task")
+        task = env("solve-task", problem_id="fix_calculator")
 
         async with hud.eval(task, trace=True) as ctx:
             agent = OpenAIChatAgent.create(model="gpt-4o")  # https://hud.ai/models
@@ -124,9 +124,8 @@ async def main():
 
     await test_tools_standalone()
 
-    # Uncomment to run full scenarios:
-    # await test_solve_task_manual()
-    # await test_solve_task_agent()
+    # Run with YOUR OpenAI API key (not HUD's):
+    await test_solve_task_manual()
     # await test_distribution()
 
 

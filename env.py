@@ -187,14 +187,45 @@ async def grade_solution(problem_id: str) -> dict[str, Any]:
     grade = spec.solution_fn(state)
 
     logger.info(
-        "Grading complete: score=%.2f, subscores=%s",
+        "Grading complete: score=%.2f, subscores=%s, metadata=%s",
         grade.score,
         grade.subscores,
+        grade.metadata,
     )
-    
+
+    # Extract test pass/fail counts from metadata if available
+    passed = 0
+    failed = 0
+    total = 0
+    if grade.metadata:
+        for key, meta in grade.metadata.items():
+            if isinstance(meta, dict):
+                # Use pre-computed counts if available (from AgentPatchGrader)
+                if "passed" in meta and "failed" in meta:
+                    passed += meta.get("passed", 0)
+                    failed += meta.get("failed", 0)
+                    total += meta.get("total", 0)
+                # Fallback: parse JUnit XML for test counts
+                elif "junit" in meta:
+                    import re
+                    junit_xml = meta.get("junit", "")
+                    tests_match = re.search(r'tests="(\d+)"', junit_xml)
+                    failures_match = re.search(r'failures="(\d+)"', junit_xml)
+                    errors_match = re.search(r'errors="(\d+)"', junit_xml)
+                    if tests_match:
+                        t = int(tests_match.group(1))
+                        f = int(failures_match.group(1)) if failures_match else 0
+                        e = int(errors_match.group(1)) if errors_match else 0
+                        passed += t - f - e
+                        failed += f + e
+                        total += t
+
     return {
         "score": grade.score,
         "subscores": grade.subscores,
+        "passed": passed,
+        "failed": failed,
+        "total": total,
     }
 
 

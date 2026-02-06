@@ -58,8 +58,10 @@ class AgentPatchGrader(Grader):
                        falls back to PROBLEM_ID env var.
 
         Returns:
-            tuple: (score, metadata) where score is 1.0 if agent patch fixes the issue, 0.0 otherwise
+            tuple: (score, metadata) where score is proportional to tests passed
         """
+        import re
+
         # Create and run the grading runner
         # Resolve problem_id from parameter or environment
         resolved_problem_id = problem_id or os.environ.get("PROBLEM_ID")
@@ -75,7 +77,37 @@ class AgentPatchGrader(Grader):
         )
 
         success, metadata = runner.run_grading()
-        score = 1.0 if success else 0.0
+
+        # Calculate proportional score from JUnit XML
+        junit_xml = metadata.get("junit", "")
+        total_tests = 0
+        total_failures = 0
+        total_errors = 0
+
+        # Parse test counts from JUnit XML
+        tests_match = re.search(r'tests="(\d+)"', junit_xml)
+        failures_match = re.search(r'failures="(\d+)"', junit_xml)
+        errors_match = re.search(r'errors="(\d+)"', junit_xml)
+
+        if tests_match:
+            total_tests = int(tests_match.group(1))
+        if failures_match:
+            total_failures = int(failures_match.group(1))
+        if errors_match:
+            total_errors = int(errors_match.group(1))
+
+        # Calculate proportional score
+        if total_tests > 0:
+            passed = total_tests - total_failures - total_errors
+            score = passed / total_tests
+        else:
+            # Fallback to binary if no test counts found
+            score = 1.0 if success else 0.0
+
+        # Add test counts to metadata
+        metadata["passed"] = total_tests - total_failures - total_errors
+        metadata["failed"] = total_failures + total_errors
+        metadata["total"] = total_tests
 
         # Return score and metadata as a tuple
         return (score, metadata)

@@ -18,7 +18,7 @@ def import_submodules(module):
 
 def load_all_tasks():
     """Load all task modules to register problems."""
-    from . import basic, hard, medium  # noqa: F401
+    from . import basic, hard, medium, my_tasks, classhopper, classhopper_individual, schedulehero  # noqa: F401
 
 
 # Load all tasks on import

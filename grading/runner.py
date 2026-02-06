@@ -27,6 +27,10 @@ from .utils import merge_junits
 
 logger = logging.getLogger(__name__)
 
+def debug_print(msg):
+    """Print debug message to stderr so it always shows."""
+    print(f"[GRADING DEBUG] {msg}", file=sys.stderr, flush=True)
+
 class GradingRunner:
     """Handles the grading workflow for agent patch testing."""
 
@@ -104,39 +108,54 @@ class GradingRunner:
         """
         Run tests and return JUnit XML output.
 
-        Automatically detects test framework based on file extension:
+        Automatically detects test framework based on file path and extension:
         - .py files: pytest
-        - .ts/.tsx files: vitest
+        - frontend/**/*.ts or frontend/**/*.tsx files: vitest
+        - backend/**/*.ts files: jest
         """
-        logger.info(f"=" * 60)
-        logger.info(f"RUNNING TESTS")
-        logger.info(f"=" * 60)
-        logger.info(f"Working dir: {self.grade_working_dir}")
-        logger.info(f"Test files to run: {self.test_files}")
+        debug_print("=" * 60)
+        debug_print("RUNNING TESTS")
+        debug_print("=" * 60)
+        debug_print(f"Working dir: {self.grade_working_dir}")
+        debug_print(f"Test files to run: {self.test_files}")
 
-        # Detect test framework based on file extension
-        is_frontend = any(f.endswith(('.ts', '.tsx', '.js', '.jsx')) for f in self.test_files)
+        # Detect test framework based on file path and extension
+        is_frontend_ts = any(
+            f.startswith('frontend/') and f.endswith(('.ts', '.tsx', '.js', '.jsx'))
+            for f in self.test_files
+        )
+        is_backend_ts = any(
+            f.startswith('backend/') and f.endswith(('.ts', '.tsx', '.js', '.jsx'))
+            for f in self.test_files
+        )
+        is_python = any(f.endswith('.py') for f in self.test_files)
 
-        if is_frontend:
-            # Frontend: vitest configuration
+        if is_frontend_ts:
+            # Frontend TypeScript: vitest configuration
             xml_file = "vitest_results.xml"
-            # Navigate to frontend directory and run vitest
             frontend_dir = Path(self.grade_working_dir) / "frontend"
             test_command = f"cd {frontend_dir} && npm install --legacy-peer-deps && npx vitest run --reporter=junit --outputFile={xml_file}"
             working_dir = frontend_dir
+        elif is_backend_ts:
+            # Backend TypeScript: jest configuration
+            xml_file = "jest_results.xml"
+            backend_dir = Path(self.grade_working_dir) / "backend"
+            # Jest with junit reporter for JUnit XML output
+            test_command = f"cd {backend_dir} && npm install && npm run test -- --ci --reporters=default --reporters=jest-junit"
+            working_dir = backend_dir
         else:
-            # Backend: pytest configuration
+            # Python: pytest configuration
             xml_file = "pytest_results.xml"
             test_command = f"/mcp_server/.venv/bin/python -m pytest -v --junit-xml={xml_file} {' '.join(self.test_files)}"
             working_dir = Path(self.grade_working_dir)
 
-        logger.info(f"Test command: {test_command}")
-        logger.info(f"Running from: {working_dir}")
+        debug_print(f"Test command: {test_command}")
+        debug_print(f"Running from: {working_dir}")
 
         # Verify test files exist right before running
         for test_file in self.test_files:
             full_path = os.path.join(self.grade_working_dir, test_file)
-            logger.info(f"Pre-test check - {test_file}: exists={os.path.exists(full_path)}")
+            debug_print(f"Pre-test check - {test_file}: exists={os.path.exists(full_path)}")
 
         result = subprocess.run(
             ["sudo", "-u", "ubuntu", "bash", "-lc", test_command],
@@ -145,37 +164,42 @@ class GradingRunner:
             text=True,
         )
 
-        logger.info(f"Tests completed with exit code: {result.returncode}")
-        logger.info(f"=" * 40)
-        logger.info(f"TEST STDOUT:")
-        logger.info(f"=" * 40)
-        logger.info(result.stdout)
-        logger.info(f"=" * 40)
-        logger.info(f"TEST STDERR:")
-        logger.info(f"=" * 40)
-        logger.info(result.stderr)
+        debug_print(f"Tests completed with exit code: {result.returncode}")
+        debug_print("=" * 40)
+        debug_print("TEST STDOUT:")
+        debug_print("=" * 40)
+        debug_print(result.stdout)
+        debug_print("=" * 40)
+        debug_print("TEST STDERR:")
+        debug_print("=" * 40)
+        debug_print(result.stderr)
 
         # Read the XML results file
         xml_path = working_dir / xml_file
-        logger.info(f"Looking for XML results at: {xml_path}")
+        debug_print(f"Looking for XML results at: {xml_path}")
         if not xml_path.exists():
-            logger.info(f"Not found at {xml_path}, checking fallback...")
+            debug_print(f"Not found at {xml_path}, checking fallback locations...")
             # Fallback: try to find it in the grade_working_dir
             xml_path = Path(self.grade_working_dir) / xml_file
+            if not xml_path.exists():
+                # Jest-junit default location
+                xml_path = working_dir / "junit.xml"
+            if not xml_path.exists():
+                xml_path = Path(self.grade_working_dir) / "junit.xml"
 
         try:
             with open(xml_path) as f:
                 xml_content = f.read()
-            logger.info(f"=" * 40)
-            logger.info(f"JUNIT XML RESULTS ({xml_path}):")
-            logger.info(f"=" * 40)
-            logger.info(xml_content)
+            debug_print("=" * 40)
+            debug_print(f"JUNIT XML RESULTS ({xml_path}):")
+            debug_print("=" * 40)
+            debug_print(xml_content)
             return xml_content
         except FileNotFoundError:
-            logger.error(f"Test results file not found: {xml_path}")
+            debug_print(f"ERROR: Test results file not found: {xml_path}")
             # List directory contents to debug
-            logger.info(f"Contents of working_dir ({working_dir}): {os.listdir(working_dir) if os.path.exists(working_dir) else 'DIR NOT FOUND'}")
-            logger.info(f"Contents of grade_working_dir ({self.grade_working_dir}): {os.listdir(self.grade_working_dir) if os.path.exists(self.grade_working_dir) else 'DIR NOT FOUND'}")
+            debug_print(f"Contents of working_dir ({working_dir}): {os.listdir(working_dir) if os.path.exists(working_dir) else 'DIR NOT FOUND'}")
+            debug_print(f"Contents of grade_working_dir ({self.grade_working_dir}): {os.listdir(self.grade_working_dir) if os.path.exists(self.grade_working_dir) else 'DIR NOT FOUND'}")
             return self._format_junit_xml("TestExecution", f"Test results file not found: {xml_path}", result.stdout, result.stderr)
 
     def _wait_for_server(self, host: str = "localhost", port: int = 3000, timeout: int = 600) -> bool:
@@ -254,18 +278,18 @@ class GradingRunner:
 
     def run_grading(self) -> tuple[bool, dict]:
         """Run the complete grading workflow."""
-        logger.info("Starting grading workflow")
+        debug_print("Starting grading workflow")
         # Step 1: Copy original repo to working dir (as root to access .git)
-        logger.info(f"Copying original repo to {self.grade_working_dir}")
+        debug_print(f"Copying original repo to {self.grade_working_dir}")
         # Use trailing slash to copy contents, not the directory itself
         subprocess.run(["cp", "-rT", self.original_repo_path, self.grade_working_dir], check=True)
         # Make the copy accessible to ubuntu for test execution
         subprocess.run(["chown", "-R", "ubuntu:ubuntu", self.grade_working_dir], check=True)
-        logger.info(f"Copied original repo to {self.grade_working_dir}")
+        debug_print(f"Copied original repo to {self.grade_working_dir}")
 
         # Step 2: Clean up any test files/directories the agent may have created
         # This prevents conflicts when applying the test patch
-        logger.info("Cleaning up agent-created test files before applying test patch")
+        debug_print("Cleaning up agent-created test files before applying test patch")
         test_dirs_to_clean = [
             os.path.join(self.grade_working_dir, "backend", "tests"),
             os.path.join(self.grade_working_dir, "frontend", "src", "__tests__"),
@@ -273,21 +297,21 @@ class GradingRunner:
         ]
         for test_dir in test_dirs_to_clean:
             if os.path.exists(test_dir):
-                logger.info(f"Removing agent-created test directory: {test_dir}")
+                debug_print(f"Removing agent-created test directory: {test_dir}")
                 subprocess.run(["rm", "-rf", test_dir], check=False)
             else:
-                logger.info(f"Test directory does not exist (no cleanup needed): {test_dir}")
+                debug_print(f"Test directory does not exist (no cleanup needed): {test_dir}")
 
         # Step 3: apply test patch
-        logger.info(f"Applying test patch to {self.grade_working_dir}")
-        logger.info(f"Test patch path: {self.test_patch_path}")
+        debug_print(f"Applying test patch to {self.grade_working_dir}")
+        debug_print(f"Test patch path: {self.test_patch_path}")
 
         # Log what test files we expect to create
         with open(self.test_patch_path) as f:
             patch_content = f.read()
 
         # Log first 500 chars of patch for debugging
-        logger.info(f"Test patch preview (first 500 chars):\n{patch_content[:500]}")
+        debug_print(f"Test patch preview (first 500 chars):\n{patch_content[:500]}")
 
         # Try normal apply first, fall back to 3-way merge if it fails
         result = subprocess.run(
@@ -297,18 +321,18 @@ class GradingRunner:
             capture_output=True
         )
         if result.returncode != 0:
-            logger.warning(f"Patch check failed, trying with --3way: {result.stderr.decode()}")
+            debug_print(f"Patch check failed, trying with --3way: {result.stderr.decode()}")
             apply_result = subprocess.run(
                 ["git", "apply", "--3way"],
                 cwd=self.grade_working_dir,
                 input=patch_content.encode("utf-8"),
                 capture_output=True
             )
-            logger.info(f"3-way patch apply result: returncode={apply_result.returncode}")
+            debug_print(f"3-way patch apply result: returncode={apply_result.returncode}")
             if apply_result.stdout:
-                logger.info(f"3-way patch stdout: {apply_result.stdout.decode()}")
+                debug_print(f"3-way patch stdout: {apply_result.stdout.decode()}")
             if apply_result.stderr:
-                logger.info(f"3-way patch stderr: {apply_result.stderr.decode()}")
+                debug_print(f"3-way patch stderr: {apply_result.stderr.decode()}")
             if apply_result.returncode != 0:
                 raise subprocess.CalledProcessError(apply_result.returncode, "git apply --3way")
         else:
@@ -318,40 +342,40 @@ class GradingRunner:
                 input=patch_content.encode("utf-8"),
                 capture_output=True
             )
-            logger.info(f"Patch apply result: returncode={apply_result.returncode}")
+            debug_print(f"Patch apply result: returncode={apply_result.returncode}")
             if apply_result.stdout:
-                logger.info(f"Patch stdout: {apply_result.stdout.decode()}")
+                debug_print(f"Patch stdout: {apply_result.stdout.decode()}")
             if apply_result.stderr:
-                logger.info(f"Patch stderr: {apply_result.stderr.decode()}")
+                debug_print(f"Patch stderr: {apply_result.stderr.decode()}")
             if apply_result.returncode != 0:
                 raise subprocess.CalledProcessError(apply_result.returncode, "git apply")
 
-        logger.info(f"Applied test patch to {self.grade_working_dir}")
+        debug_print(f"Applied test patch to {self.grade_working_dir}")
 
         # Verify test files exist after patch
         for test_file in self.test_files:
             full_path = os.path.join(self.grade_working_dir, test_file)
             if os.path.exists(full_path):
-                logger.info(f"Test file exists: {full_path}")
+                debug_print(f"Test file exists: {full_path}")
                 # Log first few lines of test file
                 with open(full_path) as tf:
                     content = tf.read()
-                    logger.info(f"Test file {test_file} has {len(content)} bytes, starts with:\n{content[:300]}")
+                    debug_print(f"Test file {test_file} has {len(content)} bytes, starts with:\n{content[:300]}")
             else:
-                logger.error(f"Test file MISSING after patch: {full_path}")
+                debug_print(f"ERROR: Test file MISSING after patch: {full_path}")
                 # List parent directory to debug
                 parent_dir = os.path.dirname(full_path)
                 if os.path.exists(parent_dir):
                     files = os.listdir(parent_dir)
-                    logger.info(f"Contents of {parent_dir}: {files}")
+                    debug_print(f"Contents of {parent_dir}: {files}")
                 else:
-                    logger.error(f"Parent directory also missing: {parent_dir}")
+                    debug_print(f"ERROR: Parent directory also missing: {parent_dir}")
 
         # Step 4: Clean up any generated files that might interfere with the build
         self._cleanup_generated_files()
 
         # Step 5: compile the project (should work if the agent code compiles)
-        logger.info(f"Compiling project in {self.grade_working_dir}")
+        debug_print(f"Compiling project in {self.grade_working_dir}")
         
         # [CUSTOMIZE] Set your build command
         # Examples:
@@ -408,10 +432,10 @@ class GradingRunner:
         if build_result_code != 0:
             # Format compile error as JUnit XML
             xml_content = self._format_junit_xml("AgentPatchCompiles", "Agent patch compilation failed", "".join(build_output), "")
-            logger.info(f"Compilation failed with exit code {build_result_code}")
+            debug_print(f"Compilation failed with exit code {build_result_code}")
             return False, {"junit": xml_content}
-        
-        logger.info(f"Compiled project successfully in {self.grade_working_dir}")
+
+        debug_print(f"Compiled project successfully in {self.grade_working_dir}")
 
         # Step 6: Reset test database and run migrations
         db_name = os.environ.get("TEST_DB_NAME", "test_db")

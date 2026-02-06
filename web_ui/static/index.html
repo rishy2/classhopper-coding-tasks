@@ -3,122 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eval Visualization Dashboard</title>
-    <link rel="stylesheet" href="/static/styles.css">
-    <!-- Highlight.js for syntax highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+    <title>AI Agent Evaluation Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css?v=3">
 </head>
 <body>
-    <!-- Header Controls -->
-    <header class="header">
-        <div class="header-left">
-            <h1>Eval Visualization</h1>
-            <div class="controls">
-                <select id="problem-select">
-                    <option value="fix_backend_bugs">fix_backend_bugs</option>
-                    <option value="fix_frontend_bugs">fix_frontend_bugs</option>
-                </select>
-                <input type="number" id="max-steps" value="50" min="1" max="200" title="Max Steps">
-                <button id="start-btn" class="btn btn-start">Start</button>
-                <button id="stop-btn" class="btn btn-stop" disabled>Stop</button>
+    <!-- Header -->
+    <header>
+        <div class="brand-area">
+            <div class="logo">AI Agent Eval</div>
+            <div class="controls-area">
+                <div class="control-group">
+                    <span class="control-label">Provider</span>
+                    <select id="provider-select" class="dna-input">
+                        <option value="groq">Groq (Free)</option>
+                        <option value="anthropic">Anthropic</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <span class="control-label">Model</span>
+                    <select id="model-select" class="dna-input">
+                        <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <span class="control-label">Problem</span>
+                    <select id="problem-select" class="dna-input"></select>
+                </div>
+                <div class="control-group">
+                    <span class="control-label">Max Steps</span>
+                    <input type="number" id="max-steps" class="dna-input" value="50" min="1" max="200">
+                </div>
             </div>
         </div>
-        <div class="header-right">
-            <div class="status-indicator" id="status-indicator">
-                <span class="dot"></span>
-                <span class="text">Disconnected</span>
+
+        <div class="brand-area">
+            <button id="start-btn" class="dna-pill btn-start">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                Start
+            </button>
+            <button id="stop-btn" class="dna-pill btn-stop" disabled>Stop</button>
+
+            <div class="progress-display">
+                <span class="progress-label">Step</span>
+                <span id="step-display" class="progress-value">0/50</span>
             </div>
-            <div class="progress">
-                <span id="step-display">Step: --/--</span>
-                <span id="score-display">Score: --</span>
+
+            <div class="progress-display">
+                <span class="progress-label">Score</span>
+                <span id="score-display" class="progress-value">--</span>
+            </div>
+
+            <div id="status-indicator" class="status-indicator">
+                <div class="status-dot"></div>
+                <span class="status-text">Disconnected</span>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="main-content">
+    <main>
         <!-- LLM Messages Panel -->
-        <section class="panel llm-panel" id="llm-panel">
+        <div class="panel">
             <div class="panel-header">
-                <h2>LLM Messages</h2>
-                <div class="token-usage">
-                    <span id="input-tokens">In: 0</span>
-                    <span id="output-tokens">Out: 0</span>
+                <div class="dna-brackets">Messages</div>
+                <div class="panel-header-right">
+                    <span id="input-tokens" class="token-counter">In: 0</span>
+                    <span id="output-tokens" class="token-counter">Out: 0</span>
                 </div>
             </div>
-            <div class="panel-content" id="llm-messages">
-                <div class="empty-state">
-                    Start an evaluation to see LLM messages
-                </div>
+            <div id="llm-messages" class="message-list scroll-container">
+                <div class="empty-state">Start an evaluation to see messages</div>
             </div>
-        </section>
-
-        <!-- Panel Resizer -->
-        <div class="resizer" id="resizer-1"></div>
+        </div>
 
         <!-- Tool Calls Panel -->
-        <section class="panel tools-panel" id="tools-panel">
+        <div class="panel">
             <div class="panel-header">
-                <h2>Tool Calls</h2>
-                <span id="tool-count">0 calls</span>
+                <div class="dna-brackets">Tool Calls</div>
+                <span id="tool-count" class="token-counter">0 calls</span>
             </div>
-            <div class="panel-content" id="tool-calls">
-                <div class="empty-state">
-                    Tool calls will appear here
-                </div>
+            <div id="tool-calls" class="tool-list scroll-container">
+                <div class="empty-state">Tool calls will appear here</div>
             </div>
-        </section>
-
-        <!-- Panel Resizer -->
-        <div class="resizer" id="resizer-2"></div>
+        </div>
 
         <!-- File Explorer Panel -->
-        <section class="panel files-panel" id="files-panel">
-            <div class="panel-header">
-                <h2>File Explorer</h2>
-                <div class="file-controls">
-                    <button id="refresh-tree-btn" class="btn btn-small" title="Refresh">&#x21bb;</button>
-                    <button id="toggle-diff-btn" class="btn btn-small" title="Toggle Diff">Diff</button>
+        <div class="panel">
+            <div class="files-layout">
+                <div class="panel-header">
+                    <div class="dna-brackets">Files</div>
+                    <div class="editor-actions">
+                        <span id="changes-count" class="changes-counter hidden">0 changes</span>
+                        <button id="refresh-tree-btn" class="btn-small" title="Refresh file tree">Refresh</button>
+                        <button id="toggle-diff-btn" class="btn-small" title="Toggle diff view">Diff</button>
+                    </div>
+                </div>
+
+                <div id="file-tree" class="file-tree scroll-container">
+                    <div class="empty-state">Start evaluation to browse files</div>
+                </div>
+
+                <div class="code-viewer">
+                    <div class="editor-header">
+                        <span id="current-file-path" class="editor-filepath">No file selected</span>
+                    </div>
+                    <div id="file-content" class="code-content scroll-container">
+                        <div class="empty-state">Click a file to view its contents</div>
+                    </div>
                 </div>
             </div>
-            <div class="panel-content">
-                <div class="file-tree" id="file-tree">
-                    <div class="empty-state">
-                        Start evaluation to browse files
-                    </div>
-                </div>
-                <div class="file-viewer" id="file-viewer">
-                    <div class="file-viewer-header">
-                        <span id="current-file-path">No file selected</span>
-                    </div>
-                    <div class="file-content" id="file-content">
-                        <div class="empty-state">
-                            Click a file to view its contents
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+        </div>
     </main>
 
-    <!-- Event Log (collapsible) -->
-    <footer class="footer">
-        <div class="footer-header" id="footer-toggle">
-            <span>Event Log</span>
-            <span class="toggle-icon">&#x25B2;</span>
-        </div>
-        <div class="footer-content" id="event-log">
-            <div class="log-entries" id="log-entries"></div>
-        </div>
-    </footer>
+    <!-- Footer -->
+    <div class="footer-wrapper">
+        <footer id="footer-toggle">
+            <div class="event-log-bar">
+                <span class="event-time">--:--:--</span>
+                <span>Event Log (click to expand)</span>
+            </div>
+            <span>v1.0</span>
+        </footer>
+        <div id="log-entries" class="event-log-content scroll-container"></div>
+    </div>
 
-    <!-- Modal for full content view -->
+    <!-- Modal -->
     <div class="modal" id="content-modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -131,6 +143,6 @@
         </div>
     </div>
 
-    <script src="/static/app.js"></script>
+    <script src="/static/app.js?v=3"></script>
 </body>
 </html>

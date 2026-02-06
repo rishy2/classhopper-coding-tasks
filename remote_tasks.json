@@ -1,26 +1,88 @@
 [
   {
-    "env": {"name": "my-org/coding"},
+    "env": {"name": "local"},
     "scenario": "solve-task",
     "args": {
-      "problem_id": "template_basic_task",
+      "problem_id": "fix_backend_bugs",
       "hints_enabled": false
     }
   },
   {
-    "env": {"name": "my-org/coding"},
+    "env": {"name": "local"},
     "scenario": "solve-task",
     "args": {
-      "problem_id": "template_medium_task",
+      "problem_id": "fix_frontend_bugs",
       "hints_enabled": false
     }
   },
   {
-    "env": {"name": "my-org/coding"},
+    "env": {"name": "local"},
     "scenario": "solve-task",
-    "args": {
-      "problem_id": "template_hard_task",
-      "hints_enabled": true
-    }
+    "args": {"problem_id": "be-bug-1", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-2", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-3", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-4", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-5", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-6", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-7", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-8", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-9", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-10", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-11", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-12", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-13", "hints_enabled": false}
+  },
+  {
+    "env": {"name": "local"},
+    "scenario": "solve-task",
+    "args": {"problem_id": "be-bug-16", "hints_enabled": false}
   }
 ]

@@ -1,0 +1,80 @@
+[
+  {
+    "prompt": "You are a software engineer fixing bugs in a codebase.\n\nYour task is to fix all 16 bugs in the ClassHopper backend. The bugs are documented in /home/ubuntu/project/BUGS_TO_FIX.md.\n\nRead this file first to understand what needs to be fixed. The codebase is located in /home/ubuntu/project/backend/.\n\nUse the bash tool to explore and run tests, and the editor tool to make changes.\n\nYou can run tests with: cd /home/ubuntu/project/backend && pytest tests/test_bug_fixes.py -v\n\nFix all bugs and ensure all tests pass.",
+    "mcp_config": {
+      "local": {
+        "command": "docker",
+        "args": [
+          "run",
+          "--rm",
+          "-i",
+          "-e",
+          "PROBLEM_ID=fix_backend_bugs",
+          "coding-template:latest"
+        ]
+      }
+    },
+    "agent_config": {
+      "append_setup_output": true
+    },
+    "setup_tool": {
+      "name": "setup_problem",
+      "arguments": {
+        "problem_id": "fix_backend_bugs"
+      }
+    },
+    "integration_test_tool": [
+      {
+        "name": "bash",
+        "arguments": {
+          "command": "ls /home/ubuntu/project"
+        }
+      }
+    ],
+    "evaluate_tool": {
+      "name": "grade_problem",
+      "arguments": {
+        "problem_id": "fix_backend_bugs"
+      }
+    }
+  },
+  {
+    "prompt": "You are a software engineer fixing bugs in a codebase.\n\nYour task is to fix a bug in the ScheduleHero backend. Users report that when they edit a schedule and change its name, the new name is not saved. The courses are updated correctly, but the schedule name reverts to the old value after refresh.\n\nThe backend is in the /home/ubuntu/project/backend/ directory.\n\nUse the bash tool to explore and run tests, and the editor tool to make changes.\n\nYou can run tests with: cd /home/ubuntu/project/backend && npm run test\n\nFix the bug and ensure all tests pass.",
+    "mcp_config": {
+      "local": {
+        "command": "docker",
+        "args": [
+          "run",
+          "--rm",
+          "-i",
+          "-e",
+          "PROBLEM_ID=sh-be-bug-1",
+          "schedulehero:latest"
+        ]
+      }
+    },
+    "agent_config": {
+      "append_setup_output": true
+    },
+    "setup_tool": {
+      "name": "setup_problem",
+      "arguments": {
+        "problem_id": "sh-be-bug-1"
+      }
+    },
+    "integration_test_tool": [
+      {
+        "name": "bash",
+        "arguments": {
+          "command": "ls /home/ubuntu/project"
+        }
+      }
+    ],
+    "evaluate_tool": {
+      "name": "grade_problem",
+      "arguments": {
+        "problem_id": "sh-be-bug-1"
+      }
+    }
+  }
+]
